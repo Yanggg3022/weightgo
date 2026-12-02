@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <!-- iPhone の「ホーム画面に追加」でアプリのように表示する -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="WeightGo">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#f2f2f7">
+    <title>WeightGo - Baggage Scale & Travel Assistant</title>
+    <style>
+        /* --- iOS System Reset & Typography --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: #1e293b;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* --- iPhone 15 Pro Frame Design --- */
+        .iphone-frame {
+            width: 393px;
+            height: 852px;
+            background-color: #f2f2f7;
+            border-radius: 54px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+            border: 12px solid #1c1c1e;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* --- iOS Dynamic Island --- */
+        .dynamic-island {
+            position: absolute;
+            top: 11px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 125px;
+            height: 35px;
+            background-color: #000000;
+            border-radius: 20px;
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+        }
+
+        /* Dynamic Island 右側のカメラレンズ */
+        .dynamic-island::after {
+            content: '';
+            width: 11px;
+            height: 11px;
+            background-color: #0d0d15;
+            border: 1px solid #1a1a24;
+            border-radius: 50%;
+        }
+
+        /* --- iOS ステータスバー --- */
+        .ios-status-bar {
+            height: 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 24px 0 26px;
+            background-color: transparent;
+            z-index: 10;
+            user-select: none;
+        }
+
+        /* 左側：時刻 */
+        .status-left {
+            display: flex;
+            align-items: center;
+        }
+
+        .status-time {
+            font-size: 15px;
+            font-weight: 600;
+            color: #000000;
+            letter-spacing: -0.2px;
+            line-height: 1;
+        }
+
+        /* 右側：電波 → Wi-Fi → バッテリー */
+        .status-right {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        /* 1. 電波強度アイコン（4本） */
+        .signal-icon {
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 12px;
+        }
+
+        .signal-bar {
+            width: 3px;
+            background-color: #000000;
+            border-radius: 1px;
+        }
+
+        .signal-bar.b1 {
+            height: 3.5px;
+        }
+
+        .signal-bar.b2 {
+            height: 6px;
+        }
+
+        .signal-bar.b3 {
+            height: 8.5px;
+        }
+
+        .signal-bar.b4 {
+            height: 11.5px;
+        }
+
+        /* 2. Wi-Fi アイコン */
+        .wifi-icon {
+            width: 16px;
+            height: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .wifi-icon svg {
+            width: 16px;
+            height: 12px;
+            fill: #000000;
+        }
+
+        /* 3. バッテリーアイコン */
+        .battery-icon {
+            display: flex;
+            align-items: center;
+        }
+
+        .battery-body {
+            width: 24px;
+            height: 12px;
+            border: 1.5px solid #000000;
+            border-radius: 4px;
+            padding: 1.5px;
+            display: flex;
+            align-items: center;
+        }
+
+        .battery-level {
+            height: 100%;
+            width: 85%;
+            background-color: #000000;
+            border-radius: 1px;
+        }
+
+        .battery-cap {
+            width: 1.5px;
+            height: 4px;
+            background-color: #000000;
+            border-radius: 0 1px 1px 0;
+            margin-left: 1px;
+        }
+
+        /* --- iOS Navigation Bar --- */
+        .ios-nav-bar {
+            height: 44px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #f2f2f7;
+            border-bottom: 0.5px solid #e5e5ea;
+        }
+
+        .ios-nav-bar h1 {
+            font-size: 17px;
+            font-weight: 600;
+            color: #000;
+            letter-spacing: -0.4px;
+        }
+
+        /* --- Tab View Containers --- */
+        .ios-tab-page {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .ios-tab-page.active {
+            display: flex;
+        }
+
+        .ios-tab-page::-webkit-scrollbar {
+            display: none;
+        }
+
+        .ios-section-label {
+            font-size: 12px;
+            color: #6c6c70;
+            text-transform: uppercase;
+            margin-left: 12px;
+            margin-bottom: 6px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .ios-card {
+            background-color: #ffffff;
+            border-radius: 14px;
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+        }
+
+        /* --- Airline Selector & Limit --- */
+        .ios-select-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .ios-select {
+            width: 100%;
+            border: none;
+            outline: none;
+            font-size: 16px;
+            color: #007aff;
+            background: transparent;
+            cursor: pointer;
+            font-weight: 600;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+
+        .ios-divider {
+            height: 1px;
+            background-color: #e5e5ea;
+            margin: 12px 0;
+        }
+
+        .ios-limit-text {
+            font-size: 14px;
+            color: #34c759;
+            font-weight: 600;
+        }
+
+        /* --- Real-time Weight Box --- */
+        .ios-weight-box {
+            text-align: center;
+            padding: 8px 0;
+        }
+
+        .ios-weight-input-container {
+            display: flex;
+            justify-content: center;
+            align-items: baseline;
+            margin-bottom: 4px;
+        }
+
+        .ios-weight-input {
+            font-size: 52px;
+            font-weight: 800;
+            color: #007aff;
+            border: none;
+            background: transparent;
+            width: 160px;
+            text-align: right;
+            outline: none;
+            font-variant-numeric: tabular-nums;
+            border-bottom: 2px dashed #007aff;
+            padding-right: 4px;
+        }
+
+        .ios-weight-unit {
+            font-size: 22px;
+            font-weight: 700;
+            color: #1c1c1e;
+            margin-left: 4px;
+        }
+
+        .ios-hint {
+            font-size: 12px;
+            color: #8e8e93;
+            margin-bottom: 16px;
+        }
+
+        /* Connection Status Tag */
+        .conn-status {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        .conn-status.online {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .conn-status.offline {
+            background-color: #ffebee;
+            color: #c62828;
+        }
+
+        .conn-status.checking {
+            background-color: #f2f2f7;
+            color: #8e8e93;
+        }
+
+        .conn-status.stable {
+            background-color: #e3f2fd;
+            color: #1565c0;
+        }
+
+        .conn-status.measuring {
+            background-color: #fff8e1;
+            color: #ef6c00;
+        }
+
+        .conn-status.demo {
+            background-color: #f3e5f5;
+            color: #6a1b9a;
+        }
+
+        .status-tags {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 4px;
+        }
+
+        /* センサー連動中は手入力不可 */
+        .ios-weight-input[readonly] {
+            border-bottom-color: transparent;
+        }
+
+        .ios-slider:disabled {
+            opacity: 0.4;
+        }
+
+        .ios-row-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        .ios-btn-secondary {
+            flex: 1;
+            background: #f2f2f7;
+            color: #007aff;
+            border: none;
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .ios-btn-secondary:disabled {
+            color: #8e8e93;
+            cursor: default;
+        }
+
+        .history-empty {
+            text-align: center;
+            color: #8e8e93;
+            padding: 20px;
+            font-size: 14px;
+        }
+
+        /* Progress Bar */
+        .ios-progress-bg {
+            width: 100%;
+            height: 10px;
+            background-color: #e5e5ea;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 6px;
+        }
+
+        .ios-progress-fill {
+            width: 0%;
+            height: 100%;
+            background-color: #34c759;
+            border-radius: 5px;
+            transition: width 0.4s ease, background-color 0.4s ease;
+        }
+
+        .ios-progress-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #8e8e93;
+            font-weight: 600;
+        }
+
+        /* iOS Notification */
+        .ios-notification {
+            padding: 14px 16px;
+            border-radius: 14px;
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.4;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .ios-safe {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .ios-warning {
+            background-color: #fffde7;
+            color: #f57f17;
+        }
+
+        .ios-danger {
+            background-color: #ffebee;
+            color: #c62828;
+            animation: ios-shake 0.4s ease-in-out;
+        }
+
+        /* Excess Baggage Fee Display Card */
+        .ios-fee-card {
+            background: linear-gradient(135deg, #ff416c, #ff4b2b);
+            color: #ffffff;
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 4px 15px rgba(255, 65, 108, 0.3);
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            animation: ios-slide-up 0.3s ease-out;
+        }
+
+        .ios-fee-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .ios-fee-amount {
+            font-size: 28px;
+            font-weight: 800;
+            margin: 4px 0;
+            letter-spacing: -0.5px;
+        }
+
+        .ios-fee-detail {
+            font-size: 12px;
+            opacity: 0.95;
+            line-height: 1.5;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .ios-btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .ios-btn-action {
+            background: #ffffff;
+            color: #ff416c;
+            border: none;
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            text-align: center;
+            cursor: pointer;
+            text-decoration: none;
+            display: block;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .ios-btn-buy {
+            background: #1c1c1e;
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            text-align: center;
+            cursor: pointer;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Settings & Demo Card */
+        .ios-settings-card {
+            background-color: #ffffff;
+            border-radius: 14px;
+            padding: 14px 16px;
+        }
+
+        .ios-settings-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            font-size: 14px;
+            color: #1c1c1e;
+        }
+
+        .ios-input-ip {
+            border: 1px solid #e5e5ea;
+            border-radius: 8px;
+            padding: 4px 8px;
+            font-size: 13px;
+            width: 140px;
+            text-align: center;
+        }
+
+        .ios-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 4px;
+            background: #e5e5ea;
+            border-radius: 2px;
+            outline: none;
+            margin: 10px 0;
+        }
+
+        .ios-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+        }
+
+        /* --- List Styles --- */
+        .rule-item {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 10px 0;
+            border-bottom: 0.5px solid #e5e5ea;
+        }
+
+        .rule-item:last-child {
+            border-bottom: none;
+        }
+
+        .rule-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1c1c1e;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .rule-badge {
+            font-size: 11px;
+            background-color: #007aff;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        .rule-desc {
+            font-size: 13px;
+            color: #6c6c70;
+            line-height: 1.4;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 0.5px solid #e5e5ea;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-date {
+            font-size: 12px;
+            color: #8e8e93;
+        }
+
+        .history-name {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1c1c1e;
+        }
+
+        .history-weight {
+            font-size: 18px;
+            font-weight: 700;
+            color: #007aff;
+        }
+
+        .history-weight.over {
+            color: #ff3b30;
+        }
+
+        /* --- User Profile Card --- */
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 8px 0;
+        }
+
+        .profile-avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #007aff, #5856d6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .profile-info h3 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1c1c1e;
+        }
+
+        .profile-info p {
+            font-size: 13px;
+            color: #8e8e93;
+        }
+
+        .ios-toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 0.5px solid #e5e5ea;
+            font-size: 15px;
+            color: #1c1c1e;
+        }
+
+        .ios-toggle-row:last-child {
+            border-bottom: none;
+        }
+
+        .ios-switch {
+            position: relative;
+            display: inline-block;
+            width: 46px;
+            height: 26px;
+        }
+
+        .ios-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .ios-slider-round {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #e5e5ea;
+            transition: .3s;
+            border-radius: 26px;
+        }
+
+        .ios-slider-round:before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 2px;
+            bottom: 2px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        input:checked+.ios-slider-round {
+            background-color: #34c759;
+        }
+
+        input:checked+.ios-slider-round:before {
+            transform: translateX(20px);
+        }
+
+        /* --- iOS Tab Bar --- */
+        .ios-tab-bar {
+            height: 70px;
+            background-color: rgba(249, 249, 249, 0.94);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 0.5px solid #a7a7aa;
+            display: flex;
+            justify-content: space-around;
+            padding-top: 8px;
+            z-index: 10;
+        }
+
+        .ios-tab-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #8e8e93;
+            font-size: 10px;
+            font-weight: 500;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            background: none;
+            width: 25%;
+        }
+
+        .ios-tab-item.active {
+            color: #007aff;
+        }
+
+        .ios-tab-icon {
+            width: 22px;
+            height: 22px;
+            fill: currentColor;
+            margin-bottom: 2px;
+        }
+
+        .ios-home-indicator {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 134px;
+            height: 5px;
+            background-color: #000000;
+            border-radius: 3px;
+        }
+
+        @keyframes ios-shake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            20%,
+            60% {
+                transform: translateX(-4px);
+            }
+
+            40%,
+            80% {
+                transform: translateX(4px);
+            }
+        }
+
+        @keyframes ios-slide-up {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* --- 接続画面（GitHub Pages から開いたときに表示） --- */
+        .launcher-card {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .launcher-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: #1c1c1e;
+        }
+
+        .launcher-desc,
+        .launcher-note {
+            font-size: 13px;
+            color: #6c6c70;
+            line-height: 1.5;
+        }
+
+        .launcher-note {
+            font-size: 12px;
+            color: #8e8e93;
+        }
+
+        .launcher-field {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #f2f2f7;
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 15px;
+            color: #6c6c70;
+        }
+
+        .launcher-field label {
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .ios-input-host {
+            flex: 1;
+            min-width: 0;
+            border: none;
+            background: transparent;
+            font-size: 16px;
+            color: #1c1c1e;
+            outline: none;
+            text-align: right;
+        }
+
+        .ios-btn-primary {
+            background: #007aff;
+            color: #ffffff;
+            border: none;
+            border-radius: 12px;
+            padding: 14px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .ios-btn-primary:active {
+            opacity: 0.8;
+        }
+
+        .launcher-card .ios-btn-secondary {
+            padding: 12px;
+            font-size: 15px;
+        }
+
+        .conn-target {
+            font-weight: 600;
+            color: #1c1c1e;
+            font-size: 14px;
+        }
+
+        .link-button {
+            background: none;
+            border: none;
+            color: #007aff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        /* --- スマホで開いたとき：iPhone の枠を外して全画面表示 --- */
+        @media (max-width: 500px) {
+            body {
+                padding: 0;
+                display: block;
+                background-color: #f2f2f7;
+            }
+
+            .iphone-frame {
+                width: 100%;
+                height: 100vh;
+                height: 100dvh;
+                border: none;
+                border-radius: 0;
+                box-shadow: none;
+            }
+
+            /* 本物のステータスバーがあるので、画面上のダミーは隠す */
+            .dynamic-island,
+            .ios-status-bar,
+            .ios-home-indicator {
+                display: none;
+            }
+
+            .ios-nav-bar {
+                height: calc(44px + env(safe-area-inset-top));
+                padding-top: env(safe-area-inset-top);
+            }
+
+            .ios-tab-bar {
+                height: calc(56px + env(safe-area-inset-bottom));
+                padding-bottom: env(safe-area-inset-bottom);
+            }
+
+            /* iPhone で入力時に画面が拡大されないよう 16px 以上にする */
+            .ios-select {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="iphone-frame">
+        <!-- Dynamic Island -->
+        <div class="dynamic-island"></div>
+
+        <!-- iOS ステータスバー -->
+        <div class="ios-status-bar">
+            <!-- 左側：時刻 -->
+            <div class="status-left">
+                <span class="status-time" id="iosClock">9:41</span>
+            </div>
+
+            <!-- 右側：電波 → Wi-Fi → バッテリー -->
+            <div class="status-right">
+                <!-- 電波強度（4本） -->
+                <div class="signal-icon" title="Cellular Signal">
+                    <div class="signal-bar b1"></div>
+                    <div class="signal-bar b2"></div>
+                    <div class="signal-bar b3"></div>
+                    <div class="signal-bar b4"></div>
+                </div>
+
+                <!-- Wi-Fi アイコン -->
+                <div class="wifi-icon" title="Wi-Fi">
+                    <svg viewBox="0 0 24 24">
+                        <path
+                            d="M12 4C7.31 4 3.07 5.9 0 8.98L12 21 24 8.98C20.93 5.9 16.69 4 12 4zm0 3.8c3.67 0 7.02 1.42 9.54 3.75L12 20.8 2.46 11.55C4.98 9.22 8.33 7.8 12 7.8z" />
+                    </svg>
+                </div>
+
+                <!-- バッテリーアイコン -->
+                <div class="battery-icon" title="Battery 85%">
+                    <div class="battery-body">
+                        <div class="battery-level"></div>
+                    </div>
+                    <div class="battery-cap"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ios-nav-bar">
+            <h1 id="pageTitle">WeightGo</h1>
+        </div>
+
+        <!-- ================= TAB 1: HOME (WEIGHT SCALE) ================= -->
+        <div class="ios-tab-page active" id="page-home">
+
+            <!-- 接続画面（GitHub Pages から開いたときだけ表示） -->
+            <div id="launcherSection" style="display:none;">
+                <div class="ios-section-label">Raspberry Pi に接続</div>
+                <div class="ios-card launcher-card">
+                    <div class="launcher-title">⚖️ 実際のはかりで計量する</div>
+                    <p class="launcher-desc">
+                        iPhone と Raspberry Pi を同じ Wi-Fi に接続し、Raspberry Pi で server.py を起動してから、下のボタンを押してください。
+                    </p>
+                    <div class="launcher-field">
+                        <label for="piHostInput">接続先</label>
+                        <input type="text" id="piHostInput" class="ios-input-host" value="miraitoy005.local"
+                            autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url">
+                        <span>:5000</span>
+                    </div>
+                    <button class="ios-btn-primary" onclick="goToPi()">📡 Raspberry Pi に接続</button>
+                    <button class="ios-btn-secondary" onclick="startDemo()">🎮 デモモードで試す</button>
+                    <p class="launcher-note">
+                        ※ 接続できない場合は、Raspberry Pi の IP アドレス（例: 192.168.1.23）を「接続先」に入力してください。IP は Raspberry Pi で <code>hostname -I</code> を実行すると確認できます。
+                    </p>
+                </div>
+            </div>
+
+            <!-- FLIGHT INFORMATION -->
+            <div>
+                <div class="ios-section-label">Flight & Baggage Limit</div>
+                <div class="ios-card">
+                    <div class="ios-select-wrapper">
+                        <select class="ios-select" id="airlineSelect" onchange="updateByAirline()">
+                            <option value="JAL">日本航空 (JAL) - 23.0kg</option>
+                            <option value="ANA">全日本空輸 (ANA) - 23.0kg</option>
+                            <option value="SPRING">春秋航空 (Spring) - 15.0kg</option>
+                            <option value="JETSTAR">ジェットスター (Jetstar) - 20.0kg</option>
+                            <option value="PEACH">Peach Aviation - 20.0kg</option>
+                        </select>
+                    </div>
+                    <div class="ios-divider"></div>
+                    <div class="ios-limit-text" id="limitText">無料受託手荷物の制限枠: 23.0 kg</div>
+                </div>
+            </div>
+
+            <!-- REAL-TIME WEIGHT -->
+            <div>
+                <div class="ios-section-label">Real-time Baggage Weight</div>
+                <div class="ios-card">
+                    <div class="ios-weight-box">
+                        <div class="ios-weight-input-container">
+                            <input type="number" step="0.1" min="0" max="60" value="0.0" class="ios-weight-input"
+                                id="weightInput" oninput="updateByInput()">
+                            <span class="ios-weight-unit">kg</span>
+                        </div>
+                        <div class="ios-hint">
+                            <span id="modeHint">💡 Raspberry Pi の HX711 センサーに接続しています…</span>
+                            <div class="status-tags">
+                                <span id="connTag" class="conn-status checking">◌ 接続確認中…</span>
+                                <span id="stableTag" class="conn-status measuring" style="display:none;">◌ 計測中…</span>
+                                <span id="demoTag" class="conn-status demo" style="display:none;">デモモード</span>
+                            </div>
+                        </div>
+
+                        <div class="ios-progress-bg">
+                            <div class="ios-progress-fill" id="progressBar"></div>
+                        </div>
+
+                        <div class="ios-progress-labels">
+                            <span>0 kg</span>
+                            <span id="barLimitLabel">23 kg</span>
+                        </div>
+
+                        <div class="ios-row-buttons">
+                            <button class="ios-btn-secondary" id="tareBtn" onclick="tareScale()" disabled>
+                                ⚖️ ゼロ点調整
+                            </button>
+                            <button class="ios-btn-secondary" onclick="saveCurrentWeightRecord()">
+                                💾 履歴に保存
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STATUS NOTIFICATION -->
+            <div class="ios-notification ios-safe" id="statusAlert">
+                ✅ 正しく制限を守れているため、このまま預け入れ可能です！
+            </div>
+
+            <!-- EXCESS BAGGAGE FEE CARD -->
+            <div class="ios-fee-card" id="excessFeeCard">
+                <div class="ios-fee-header">
+                    <span>⚠️ 重量超過料金の試算</span>
+                    <span style="font-size: 12px; opacity: 0.8;" id="overWeightTag">+0.0 kg 超過</span>
+                </div>
+                <div class="ios-fee-amount" id="feeAmountDisplay">¥0</div>
+                <div class="ios-fee-detail" id="feeDetailText">
+                    ※ 空港カウンターでの当日支払いは高額になります。公式Webサイトからの事前手荷物追加をお勧めします。
+                </div>
+                <div class="ios-btn-group">
+                    <a class="ios-btn-buy" id="buyBaggageBtn" href="https://www.jal.co.jp/" target="_blank">
+                        🌐 公式サイトで手荷物を事前購入 ↗
+                    </a>
+                </div>
+            </div>
+
+            <!-- SETTINGS & DEMO -->
+            <div>
+                <div class="ios-section-label">Raspberry Pi Connection & Demo</div>
+                <div class="ios-settings-card">
+                    <div class="ios-settings-row">
+                        <span>接続先</span>
+                        <span id="connTarget" class="conn-target">—</span>
+                    </div>
+                    <div class="ios-settings-row" id="showLauncherRow" style="display:none;">
+                        <span></span>
+                        <button class="link-button" onclick="showLauncher()">📡 Raspberry Pi に接続する</button>
+                    </div>
+
+                    <div class="ios-divider"></div>
+
+                    <p style="font-size: 12px; color: #6c6c70; margin-bottom: 4px;" id="sliderLabel">デモ用スライダー（センサー未接続時のみ操作可）</p>
+                    <input type="range" min="0" max="35" value="0" step="0.1" class="ios-slider" id="weightSlider"
+                        oninput="updateBySlider()">
+
+                    <div class="ios-divider"></div>
+
+                    <div class="ios-settings-row">
+                        <span>制限までの猶予</span>
+                        <span style="font-weight: 700; color: #34c759;" id="remainingText">23.0 kg</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ================= TAB 2: RULES ================= -->
+        <div class="ios-tab-page" id="page-rules">
+            <div class="ios-section-label">主要航空会社の手荷物規約</div>
+
+            <div class="ios-card">
+                <div class="rule-item">
+                    <div class="rule-title">
+                        <span>JAL (日本航空)</span>
+                        <span class="rule-badge">FSC</span>
+                    </div>
+                    <div class="rule-desc">
+                        • 無料枠: 23kg × 2個 (普通席)<br>
+                        • 重量超過 (23kg〜32kg): 10,000円/個 (国際線の例)<br>
+                        • 32kg超: 預け入れ不可 (要分割)
+                    </div>
+                </div>
+
+                <div class="rule-item">
+                    <div class="rule-title">
+                        <span>ANA (全日本空輸)</span>
+                        <span class="rule-badge">FSC</span>
+                    </div>
+                    <div class="rule-desc">
+                        • 無料枠: 23kg × 2個 (エコノミー)<br>
+                        • 重量超過 (23kg〜32kg): 6,000円〜10,000円/個<br>
+                        • 機内持ち込み: 10kg以内 (55×40×25cm)
+                    </div>
+                </div>
+
+                <div class="rule-item">
+                    <div class="rule-title">
+                        <span>春秋航空 (Spring)</span>
+                        <span class="rule-badge">LCC</span>
+                    </div>
+                    <div class="rule-desc">
+                        • 無料枠: 15kg (チケット種別による)<br>
+                        • 超過料金: 1,500円 / kg (カウンター当日)<br>
+                        • 事前購入: 事前予約で最大50%割引
+                    </div>
+                </div>
+
+                <div class="rule-item">
+                    <div class="rule-title">
+                        <span>ジェットスター (Jetstar)</span>
+                        <span class="rule-badge">LCC</span>
+                    </div>
+                    <div class="rule-desc">
+                        • 無料枠: 20kg (受託オプション選択時)<br>
+                        • 超過料金: 2,000円 / kg (空港当日)<br>
+                        • 機内持ち込み: 7kgまで (合計2点)
+                    </div>
+                </div>
+            </div>
+
+            <div class="ios-section-label">手荷物制限 & 注意事項</div>
+            <div class="ios-card" style="font-size: 13px; color: #3c3c43; line-height: 1.6;">
+                ⚠️ <strong>受託不可物品 (機内持ち込み必須):</strong><br>
+                • モバイルバッテリー / リチウムイオン電池<br>
+                • 電子タバコ / ライター (1人用1個まで)<br><br>
+                🚫 <strong>持ち込み禁止物品:</strong><br>
+                • 100mlを超える液体（国際線）<br>
+                • 刃物類、危険物
+            </div>
+        </div>
+
+        <!-- ================= TAB 3: HISTORY ================= -->
+        <div class="ios-tab-page" id="page-history">
+            <div class="ios-section-label">過去の計量ログ</div>
+            <div class="ios-card" id="historyList">
+                <div class="history-empty">履歴はありません</div>
+            </div>
+
+            <button class="ios-btn-action" style="background: #e5e5ea; color: #c62828; margin-top: 10px;"
+                onclick="clearHistory()">
+                🗑️ 履歴を消去する
+            </button>
+        </div>
+
+        <!-- ================= TAB 4: MY PAGE ================= -->
+        <div class="ios-tab-page" id="page-mypage">
+            <div class="ios-section-label">ユーザープロフィール</div>
+            <div class="ios-card">
+                <div class="profile-header">
+                    <div class="profile-avatar">✈️</div>
+                    <div class="profile-info">
+                        <h3>Traveler VIP</h3>
+                        <p>JAL Mileage Bank: ★★★★</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ios-section-label">アプリ設定</div>
+            <div class="ios-card">
+                <div class="ios-toggle-row">
+                    <span>重量超過アラート通知</span>
+                    <label class="ios-switch">
+                        <input type="checkbox" checked>
+                        <span class="ios-slider-round"></span>
+                    </label>
+                </div>
+                <div class="ios-toggle-row">
+                    <span>重量単位 (kg / lbs)</span>
+                    <span style="font-size: 14px; font-weight: 600; color: #007aff;">Kilograms (kg)</span>
+                </div>
+            </div>
+
+            <div class="ios-section-label">システム情報</div>
+            <div class="ios-card" style="font-size: 13px; color: #8e8e93; line-height: 1.8;">
+                • WeightGo Firmware: v2.4 (Raspberry Pi Edition)<br>
+                • Sensor Interface: HX711 LoadCell (DT: GPIO5 / SCK: GPIO6)<br>
+                • LoadCell 定格容量: 20kg<br>
+                • Developer: Embedded IoT & AI Lab
+            </div>
+        </div>
+
+        <!-- TAB BAR WITH SVG ICONS -->
+        <div class="ios-tab-bar">
+            <button class="ios-tab-item active" onclick="switchTab(this, 'home', 'WeightGo')">
+                <svg class="ios-tab-icon" viewBox="0 0 24 24">
+                    <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
+                </svg>
+                <div>ホーム</div>
+            </button>
+            <button class="ios-tab-item" onclick="switchTab(this, 'rules', '手荷物ルール')">
+                <svg class="ios-tab-icon" viewBox="0 0 24 24">
+                    <path
+                        d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" />
+                </svg>
+                <div>ルール確認</div>
+            </button>
+            <button class="ios-tab-item" onclick="switchTab(this, 'history', '計量履歴')">
+                <svg class="ios-tab-icon" viewBox="0 0 24 24">
+                    <path
+                        d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z" />
+                </svg>
+                <div>履歴</div>
+            </button>
+            <button class="ios-tab-item" onclick="switchTab(this, 'mypage', 'マイページ')">
+                <svg class="ios-tab-icon" viewBox="0 0 24 24">
+                    <path
+                        d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+                </svg>
+                <div>マイページ</div>
+            </button>
+            <div class="ios-home-indicator"></div>
+        </div>
+    </div>
+
+    <script>
+        const AIRLINE_RULES = {
+            "JAL": {
+                name: "日本航空 (JAL)",
+                limit: 23.0,
+                type: "FLAT",
+                fee: 10000,
+                maxWeight: 32.0,
+                note: "23kg〜32kgまでは定額 10,000円。32kg超は預け入れ不可。",
+                url: "https://www.jal.co.jp/jp/ja/inter/baggage/checked/"
+            },
+            "ANA": {
+                name: "全日本空輸 (ANA)",
+                limit: 23.0,
+                type: "FLAT",
+                fee: 10000,
+                maxWeight: 32.0,
+                note: "23kg〜32kgまでは定額 10,000円 (国際線)。",
+                url: "https://www.ana.co.jp/ja/jp/guide/prepare/baggage/international/excess.html"
+            },
+            "SPRING": {
+                name: "春秋航空 (Spring)",
+                limit: 15.0,
+                type: "PER_KG",
+                feePerKg: 1500,
+                maxWeight: 40.0,
+                note: "1kg超過につき 1,500円 (当日カウンター価格)。事前予約で割安。",
+                url: "https://jp.ch.com/Help/Notice"
+            },
+            "JETSTAR": {
+                name: "ジェットスター (Jetstar)",
+                limit: 20.0,
+                type: "PER_KG",
+                feePerKg: 2000,
+                maxWeight: 32.0,
+                note: "1kg超過につき 2,000円 (当日カウンター価格)。事前追加がおすすめです。",
+                url: "https://www.jetstar.com/jp/ja/help/articles/checked-baggage"
+            },
+            "PEACH": {
+                name: "Peach Aviation",
+                limit: 20.0,
+                type: "PER_KG",
+                feePerKg: 1800,
+                maxWeight: 32.0,
+                note: "1kg超過につき 1,800円。Webからの事前申請でさらにお得に。",
+                url: "https://www.flypeach.com/lm/st/checked_baggage"
+            }
+        };
+
+        // ---------------- 設定 ----------------
+        const PI_PORT = 5000;                     // server.py のポート番号
+        const DEFAULT_PI_HOST = 'miraitoy005.local'; // Raspberry Pi のホスト名
+        const POLL_INTERVAL_MS = 300;             // 重量の取得間隔
+        const REQUEST_TIMEOUT_MS = 800;           // 1回の通信のタイムアウト
+        const OFFLINE_AFTER_FAILS = 3;            // 連続で何回失敗したら「未接続」にするか
+        const HISTORY_KEY = 'weightgo-history';
+        const HOST_KEY = 'weightgo-pi-host';
+
+        // http:// で開かれた = Raspberry Pi の server.py から配信されている → 実データを読む
+        // https://（GitHub Pages）やファイルで開かれた = 接続画面 ＋ デモモード
+        const IS_PI_MODE = location.protocol === 'http:';
+
+        let isConnected = null;   // null = 接続確認中
+        let failCount = 0;
+        let isTaring = false;
+
+        window.onload = function () {
+            updateClock();
+            setInterval(updateClock, 10000);
+            renderHistory();
+            runCoreLogic(0);
+
+            if (IS_PI_MODE) {
+                document.getElementById('connTarget').innerText = location.host;
+                fetchWeightFromPi(); // 重量の取得を開始
+            } else {
+                setupLauncher();
+            }
+        };
+
+        // ---------------- 接続画面（GitHub Pages 用） ----------------
+        function setupLauncher() {
+            try {
+                const savedHost = localStorage.getItem(HOST_KEY);
+                if (savedHost) document.getElementById('piHostInput').value = savedHost;
+            } catch (e) { }
+
+            setConnected(false);
+            document.getElementById('connTag').innerText = "○ Raspberry Pi 未接続";
+            document.getElementById('modeHint').innerText = "🎮 デモモード：手入力またはスライダーで操作できます";
+            document.getElementById('connTarget').innerText = "デモモード";
+            showLauncher();
+        }
+
+        function showLauncher() {
+            document.getElementById('launcherSection').style.display = "block";
+            document.getElementById('showLauncherRow').style.display = "none";
+            document.getElementById('page-home').scrollTop = 0;
+        }
+
+        function startDemo() {
+            document.getElementById('launcherSection').style.display = "none";
+            document.getElementById('showLauncherRow').style.display = "flex";
+        }
+
+        // Raspberry Pi の server.py が配信しているページへ移動する
+        function goToPi() {
+            let host = document.getElementById('piHostInput').value.trim();
+            host = host.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+            if (!host) {
+                host = DEFAULT_PI_HOST;
+            }
+
+            try {
+                localStorage.setItem(HOST_KEY, host);
+            } catch (e) { }
+
+            // ポート番号が含まれていなければ 5000 を付ける
+            const target = host.includes(':') ? host : `${host}:${PI_PORT}`;
+            location.href = `http://${target}/`;
+        }
+
+        function updateClock() {
+            const now = new Date();
+            let hours = now.getHours();
+            let mins = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('iosClock').innerText = `${hours}:${mins}`;
+        }
+
+        function switchTab(button, tabId, titleText) {
+            const pages = document.querySelectorAll('.ios-tab-page');
+            pages.forEach(page => page.classList.remove('active'));
+            document.getElementById(`page-${tabId}`).classList.add('active');
+
+            document.getElementById('pageTitle').innerText = titleText;
+
+            const buttons = document.querySelectorAll('.ios-tab-item');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            button.classList.add('active');
+        }
+
+        // ---------------- Raspberry Pi との通信 ----------------
+        // ページを開いたアドレス（IP・ホスト名・ポート）にそのまま問い合わせる
+        function getBaseUrl() {
+            return IS_PI_MODE ? location.origin : null;
+        }
+
+        // 接続状態に応じて、手入力・スライダー・ゼロ点調整ボタンを切り替える
+        function setConnected(connected) {
+            if (connected === isConnected) return;
+            isConnected = connected;
+
+            const weightInput = document.getElementById('weightInput');
+            const weightSlider = document.getElementById('weightSlider');
+            const tareBtn = document.getElementById('tareBtn');
+            const connTag = document.getElementById('connTag');
+            const modeHint = document.getElementById('modeHint');
+
+            weightInput.readOnly = connected;
+            weightSlider.disabled = connected;
+            tareBtn.disabled = !connected || isTaring;
+
+            if (connected) {
+                connTag.className = "conn-status online";
+                connTag.innerText = "● Raspberry Pi 接続中";
+            } else {
+                connTag.className = "conn-status offline";
+                connTag.innerText = "○ 未接続";
+                modeHint.innerText = "✍️ 未接続のため、手入力またはデモ用スライダーで操作できます";
+                document.getElementById('stableTag').style.display = "none";
+                document.getElementById('demoTag').style.display = "none";
+            }
+        }
+
+        // 前回の通信が終わってから次を送るので、通信が遅くても画面が固まらない
+        async function fetchWeightFromPi() {
+            const baseUrl = getBaseUrl();
+            if (!baseUrl) {
+                handleFetchFailure();
+                setTimeout(fetchWeightFromPi, 1000);
+                return;
+            }
+
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+            try {
+                const response = await fetch(`${baseUrl}/weight`, {
+                    signal: controller.signal,
+                    cache: 'no-store'
+                });
+                const data = await response.json();
+
+                if (data.status === "success") {
+                    failCount = 0;
+                    setConnected(true);
+                    applySensorData(data);
+                } else {
+                    handleFetchFailure(data.message);
+                }
+            } catch (err) {
+                // タイムアウト・通信断
+                handleFetchFailure();
+            } finally {
+                clearTimeout(timeoutId);
+                setTimeout(fetchWeightFromPi, POLL_INTERVAL_MS);
+            }
+        }
+
+        // 1回の失敗ではすぐに「未接続」にしない（表示のちらつき防止）
+        function handleFetchFailure(message) {
+            failCount++;
+            if (failCount >= OFFLINE_AFTER_FAILS) {
+                setConnected(false);
+                if (message) {
+                    document.getElementById('connTag').innerText = `○ センサー異常: ${message}`;
+                }
+            }
+        }
+
+        function applySensorData(data) {
+            const weight = Math.max(0, Number(data.weight) || 0);
+            document.getElementById('weightInput').value = weight.toFixed(1);
+            document.getElementById('weightSlider').value = weight;
+            runCoreLogic(weight);
+
+            // 実測値（g）を表示
+            const rawGrams = Math.max(0, Number(data.raw_grams) || 0);
+            document.getElementById('modeHint').innerText =
+                `💡 HX711 センサー連動中（実測 ${Math.round(rawGrams)} g）`;
+
+            // 安定表示
+            const stableTag = document.getElementById('stableTag');
+            stableTag.style.display = "inline-block";
+            if (data.stable) {
+                stableTag.className = "conn-status stable";
+                stableTag.innerText = "● 計量安定";
+            } else {
+                stableTag.className = "conn-status measuring";
+                stableTag.innerText = "◌ 計測中…";
+            }
+
+            // デモモード表示
+            const demoTag = document.getElementById('demoTag');
+            const scale = Number(data.demo_scale) || 1;
+            if (scale !== 1) {
+                demoTag.style.display = "inline-block";
+                demoTag.innerText = `デモモード ×${scale}`;
+            } else {
+                demoTag.style.display = "none";
+            }
+        }
+
+        // ゼロ点調整（何も載せていない状態を 0 にする）
+        async function tareScale() {
+            const baseUrl = getBaseUrl();
+            if (!baseUrl || !isConnected || isTaring) return;
+
+            const tareBtn = document.getElementById('tareBtn');
+            isTaring = true;
+            tareBtn.disabled = true;
+            tareBtn.innerText = "⏳ 調整中…";
+
+            try {
+                const response = await fetch(`${baseUrl}/tare`, { method: 'POST' });
+                const data = await response.json();
+                if (data.status !== "success") {
+                    alert(`ゼロ点調整に失敗しました: ${data.message || ''}`);
+                }
+            } catch (err) {
+                alert("ゼロ点調整に失敗しました。Raspberry Pi との接続を確認してください。");
+            } finally {
+                isTaring = false;
+                tareBtn.innerText = "⚖️ ゼロ点調整";
+                tareBtn.disabled = !isConnected;
+            }
+        }
+
+        // ---------------- 手入力・デモ用スライダー（未接続時のみ） ----------------
+        function updateByInput() {
+            if (isConnected) return;
+            const inputVal = parseFloat(document.getElementById('weightInput').value) || 0;
+            document.getElementById('weightSlider').value = inputVal;
+            runCoreLogic(inputVal);
+        }
+
+        function updateBySlider() {
+            if (isConnected) return;
+            const sliderVal = parseFloat(document.getElementById('weightSlider').value);
+            document.getElementById('weightInput').value = sliderVal.toFixed(1);
+            runCoreLogic(sliderVal);
+        }
+
+        function updateByAirline() {
+            const currentWeight = parseFloat(document.getElementById('weightInput').value) || 0;
+            runCoreLogic(currentWeight);
+        }
+
+        function runCoreLogic(weight) {
+            const airlineKey = document.getElementById('airlineSelect').value;
+            const airline = AIRLINE_RULES[airlineKey];
+
+            const limitText = document.getElementById('limitText');
+            const barLimitLabel = document.getElementById('barLimitLabel');
+            const progressBar = document.getElementById('progressBar');
+            const statusAlert = document.getElementById('statusAlert');
+            const remainingText = document.getElementById('remainingText');
+
+            const excessFeeCard = document.getElementById('excessFeeCard');
+            const overWeightTag = document.getElementById('overWeightTag');
+            const feeAmountDisplay = document.getElementById('feeAmountDisplay');
+            const feeDetailText = document.getElementById('feeDetailText');
+            const buyBaggageBtn = document.getElementById('buyBaggageBtn');
+
+            const limitWeight = airline.limit;
+
+            limitText.innerText = `無料受託手荷物の制限枠: ${limitWeight.toFixed(1)} kg`;
+            barLimitLabel.innerText = `${limitWeight} kg`;
+
+            let percentage = (weight / limitWeight) * 100;
+            if (percentage > 100) percentage = 100;
+            progressBar.style.width = `${percentage}%`;
+
+            const diff = limitWeight - weight;
+
+            if (diff >= 0) {
+                remainingText.innerText = `${diff.toFixed(1)} kg`;
+                remainingText.style.color = "#34c759";
+                excessFeeCard.style.display = "none";
+            } else {
+                const overKg = Math.abs(diff);
+                remainingText.innerText = `重量超過！ (${overKg.toFixed(1)} kg オーバー)`;
+                remainingText.style.color = "#ff3b30";
+
+                let calculatedFee = 0;
+                if (airline.type === "FLAT") {
+                    calculatedFee = airline.fee;
+                } else if (airline.type === "PER_KG") {
+                    calculatedFee = Math.ceil(overKg) * airline.feePerKg;
+                }
+
+                if (weight > airline.maxWeight) {
+                    feeAmountDisplay.innerText = "預け入れ不可";
+                    feeDetailText.innerHTML = `⚠️ ${airline.maxWeight}kg を超えているため預け入れできません。受託荷物を2つに分割してください。`;
+                } else {
+                    feeAmountDisplay.innerText = `¥${calculatedFee.toLocaleString()}`;
+                    feeDetailText.innerHTML = `※ ${airline.note}`;
+                }
+
+                if (buyBaggageBtn) {
+                    buyBaggageBtn.href = airline.url || "#";
+                    buyBaggageBtn.innerText = `🌐 ${airline.name.split(' ')[0]} 公式で手荷物を事前購入 ↗`;
+                }
+
+                overWeightTag.innerText = `+${overKg.toFixed(1)} kg 超過`;
+                excessFeeCard.style.display = "flex";
+            }
+
+            statusAlert.className = "ios-notification";
+
+            if (weight > limitWeight) {
+                statusAlert.classList.add('ios-danger');
+                statusAlert.innerHTML = `⚠️ 制限重量を超えています！<br>下記の手荷物追加料金をご確認ください。`;
+                progressBar.style.backgroundColor = "#ff3b30";
+            } else if (weight >= limitWeight - 2) {
+                statusAlert.classList.add('ios-warning');
+                statusAlert.innerHTML = `⏳ 制限ギリギリです！<br>これ以上荷物を入れないでください。`;
+                progressBar.style.backgroundColor = "#ff9500";
+            } else {
+                statusAlert.classList.add('ios-safe');
+                statusAlert.innerHTML = `✅ 正しく制限を守れているため、このまま預け入れ可能です！`;
+                progressBar.style.backgroundColor = "#34c759";
+            }
+        }
+
+        // ---------------- 計量履歴（ブラウザに保存し、再読み込み後も残る） ----------------
+        function loadHistory() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(HISTORY_KEY));
+                return Array.isArray(saved) ? saved : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function storeHistory(list) {
+            try {
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+            } catch (e) {
+                // 保存できない環境では画面上だけに表示する
+            }
+        }
+
+        function renderHistory(list) {
+            const items = list || loadHistory();
+            const historyList = document.getElementById('historyList');
+
+            if (items.length === 0) {
+                historyList.innerHTML = '<div class="history-empty">履歴はありません</div>';
+                return;
+            }
+
+            historyList.innerHTML = items.map(item => `
+                <div class="history-item">
+                    <div>
+                        <div class="history-name">🧳 計量記録 (${item.airline})</div>
+                        <div class="history-date">${item.date}</div>
+                    </div>
+                    <div class="history-weight ${item.over ? 'over' : ''}">${Number(item.weight).toFixed(1)} kg</div>
+                </div>
+            `).join('');
+        }
+
+        function saveCurrentWeightRecord() {
+            const weight = parseFloat(document.getElementById('weightInput').value) || 0;
+            const airlineKey = document.getElementById('airlineSelect').value;
+            const airline = AIRLINE_RULES[airlineKey];
+
+            const now = new Date();
+            const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            const list = loadHistory();
+            list.unshift({
+                airline: airline.name.split(' ')[0],
+                date: dateStr,
+                weight: weight,
+                over: weight > airline.limit
+            });
+            storeHistory(list);
+            renderHistory(list);
+
+            alert("✅ 計量結果を「履歴」タブに保存しました！");
+        }
+
+        function clearHistory() {
+            if (confirm("履歴をすべて削除しますか？")) {
+                storeHistory([]);
+                renderHistory([]);
+            }
+        }
+    </script>
+
+</body>
+
+</html>
