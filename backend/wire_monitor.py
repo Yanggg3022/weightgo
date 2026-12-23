@@ -13,7 +13,8 @@ HX711 を読み続け、異常が起きた瞬間にその種類を表示しま�
 
 使い方:
   1. server を止める（同じ GPIO を同時に使えないため）
-  2. このファイルを hx711_v2.py（または hx711.py）と同じフォルダに置く
+  2. このファイルを hx711_v2.py（または hx711.py）と同じフォルダ、
+     または scripts/ に置く（その場合は ../backend/ のドライバを使う）
   3. ターミナルで  python3 wire_monitor.py
   4. 最初の 10 秒は何も触らない（基準値をとる）
   5. 次の順に、1 本ずつ 5 秒くらい軽く揺らす・押さえる:
@@ -28,7 +29,20 @@ import sys
 import time
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, BASE_DIR)
+
+# hx711 のドライバを次の順に探す（どちらのフォルダ構成でも動くように）
+#   1. このファイルと同じフォルダ（ラズパイで全部を 1 つのフォルダに置いた場合）
+#   2. ../backend/           （GitHub の構成: scripts/ と backend/ に分けた場合）
+#   3. 1 つ上のフォルダ
+DRIVER_DIRS = [
+    BASE_DIR,
+    os.path.join(BASE_DIR, "..", "backend"),
+    os.path.join(BASE_DIR, ".."),
+]
+for _d in reversed(DRIVER_DIRS):
+    _d = os.path.abspath(_d)
+    if os.path.isdir(_d) and _d not in sys.path:
+        sys.path.insert(0, _d)
 
 import RPi.GPIO as GPIO
 try:

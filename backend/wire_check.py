@@ -12,7 +12,8 @@ HX711 は A+ と A- の電圧の差しか読めないため、線を 1 本ずつ
 
 使い方:
   1. server.py を止める（同じ GPIO を同時に使えないため）
-  2. このファイルを hx711.py と同じフォルダに置く
+  2. このファイルを hx711.py と同じフォルダ、または scripts/ に置く
+     （その場合は ../backend/ のドライバを使う）
   3. python3 wire_check.py （または Thonny で Run）
   4. 画面の指示どおりに線を外す・戻すをして Enter を押す
 
@@ -26,7 +27,20 @@ import sys
 import time
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, BASE_DIR)
+
+# hx711 のドライバを次の順に探す（どちらのフォルダ構成でも動くように）
+#   1. このファイルと同じフォルダ（ラズパイで全部を 1 つのフォルダに置いた場合）
+#   2. ../backend/           （GitHub の構成: scripts/ と backend/ に分けた場合）
+#   3. 1 つ上のフォルダ
+DRIVER_DIRS = [
+    BASE_DIR,
+    os.path.join(BASE_DIR, "..", "backend"),
+    os.path.join(BASE_DIR, ".."),
+]
+for _d in reversed(DRIVER_DIRS):
+    _d = os.path.abspath(_d)
+    if os.path.isdir(_d) and _d not in sys.path:
+        sys.path.insert(0, _d)
 
 import RPi.GPIO as GPIO
 from hx711 import HX711
