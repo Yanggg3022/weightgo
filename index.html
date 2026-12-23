@@ -1319,8 +1319,8 @@
         const PI_PORT = 5000;                     // server.py のポート番号
         const DEFAULT_PI_HOST = 'miraitoy005.local'; // Raspberry Pi のホスト名
         const POLL_INTERVAL_MS = 300;             // 重量の取得間隔
-        const REQUEST_TIMEOUT_MS = 800;           // 1回の通信のタイムアウト
-        const OFFLINE_AFTER_FAILS = 3;            // 連続で何回失敗したら「未接続」にするか
+        const REQUEST_TIMEOUT_MS = 2000;          // 1回の通信のタイムアウト（Wi-Fi の一時的な遅れ 0.8〜0.9 秒で失敗しないよう 800→2000ms に変更）
+        const OFFLINE_AFTER_FAILS = 5;            // 連続で何回失敗したら「未接続」にするか（3→5 に変更）
         const HISTORY_KEY = 'weightgo-history';
         const HOST_KEY = 'weightgo-pi-host';
 
